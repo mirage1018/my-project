@@ -35,7 +35,8 @@ venv\Scripts\python.exe -m streamlit run streamlit_app.py --server.port 8501
 1. 把本目录可上传的文件提交到 GitHub 仓库（不要提交 `venv/`、`output/`、`test_output/` 等，`.gitignore` 已排除）。
 2. 打开 <https://share.streamlit.io/>，用 GitHub 登录并点击 **Create app**。
 3. Repository 选择你的仓库，Branch 选 `main`，**Main file path** 填 `streamlit_app.py`。
-4. 点击 **Deploy**，等待依赖安装完成（首次安装 spaCy 中文模型需要几分钟）。
+4. 点击 **Advanced settings**，确认 **Python version** 为 `3.12`（Streamlit Cloud 默认就是 3.12；`runtime.txt` 不会被 Cloud 读取，不要靠它指定版本）。
+5. 点击 **Deploy**，等待依赖安装完成（首次安装 spaCy 中文模型需要几分钟）。
 5. 部署成功后得到形如 `https://<你的应用名>.streamlit.app` 的域名，把它作为作业最终域名提交。
 
 > 说明：Streamlit Cloud 只能暴露 8501 一个端口，不能运行本地 `web_app.py` 的 8000 端口完整界面；因此云端版用 Streamlit 原生控件重建页面。完整版（含桌宠、同源 iframe 数据处理工作台、Crawl4AI 爬虫）仍可在本地通过 `start_web.bat` 运行。
