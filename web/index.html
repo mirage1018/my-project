@@ -1,0 +1,622 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>本地工作台 · 爬虫工作台 × 数据处理</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="page-glow" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" fill="none">
+          <rect x="1" y="1" width="30" height="30" rx="9" fill="url(#logoGrad)"/>
+          <circle cx="16" cy="16" r="3.6" fill="#fff"/>
+          <path d="M16 12.4V6.5M16 19.6v5.9M12.4 16H6.5M19.6 16h5.9M13.5 13.5 9.2 9.2M18.5 18.5l4.3 4.3M18.5 13.5l4.3-4.3M13.5 18.5l-4.3 4.3"
+                stroke="#fff" stroke-width="1.7" stroke-linecap="round" opacity=".92"/>
+          <defs>
+            <linearGradient id="logoGrad" x1="2" y1="2" x2="30" y2="30" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#4f7cff"/>
+              <stop offset="1" stop-color="#12b8a6"/>
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <h1>本地工作台</h1>
+        <p>爬虫工作台 × 数据处理智能体</p>
+      </div>
+    </div>
+
+    <nav class="tool-tabs" aria-label="工具切换">
+      <button type="button" class="tool-tab active" data-view="crawler">🕷 爬虫工作台</button>
+      <button type="button" class="tool-tab" data-view="text">📝 数据处理</button>
+    </nav>
+
+    <div class="topbar-right">
+      <div class="pet-scale" title="调整迷迭香桌宠大小">
+        <span class="pet-scale-label">桌宠</span>
+        <input type="range" id="petScale" min="80" max="150" step="5" value="100"
+               aria-label="迷迭香桌宠缩放比例">
+        <output id="petScaleValue" for="petScale">100%</output>
+      </div>
+      <div class="version-chips" aria-label="组件版本">
+        <span class="chip">Crawl4AI <b id="crawl4aiVersion">—</b></span>
+        <span class="chip">ScrapeGraphAI <b id="scrapegraphaiVersion">—</b></span>
+      </div>
+      <div class="service" id="serviceStatus" title="本地服务状态">
+        <span class="service-dot"></span>
+        <span id="serviceText">连接中…</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="app">
+    <aside class="sidebar">
+      <form id="crawlForm" autocomplete="off" onsubmit="return false;">
+        <fieldset id="controls" class="controls">
+          <section class="card">
+            <div class="card-head">
+              <span class="step">01</span>
+              <div>
+                <h2>目标链接</h2>
+                <p>粘贴 URL，或导入 EasySpider 导出文件</p>
+              </div>
+            </div>
+
+            <textarea id="urlInput" class="url-input" spellcheck="false" rows="6"
+                      placeholder="https://example.com/article/1&#10;https://example.com/article/2"></textarea>
+
+            <div class="field-meta">
+              <span id="urlCount">0 个 URL</span>
+              <button type="button" id="clearUrls" class="link-btn">清空</button>
+            </div>
+
+            <div class="need-block" id="needBlock">
+              <label class="switch-row need-switch">
+                <span class="switch-copy">
+                  <b>允许用户输入需求</b>
+                  <small>默认开启；用中文说明想抓取的字段，由本地模型解析</small>
+                </span>
+                <span class="switch">
+                  <input type="checkbox" id="needEnabled" checked>
+                  <span class="track"></span>
+                </span>
+              </label>
+              <div class="need-input" id="needInputWrap">
+                <label for="userNeed">中文需求</label>
+                <textarea id="userNeed" rows="3" maxlength="4000" spellcheck="false"
+                  placeholder="例如：提取页面标题和价格；列表页返回书名、价格和评分。"></textarea>
+                <small class="hint">会先解析成字段，再用本地 Ollama 逐页提取；留空则使用 05 中的提取提示词。</small>
+              </div>
+            </div>
+
+            <label class="dropzone" id="dropzone" for="fileInput">
+              <input type="file" id="fileInput" accept=".csv,.json,text/csv,application/json" hidden>
+              <span class="drop-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none">
+                  <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15"
+                        stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </span>
+              <span class="drop-text"><b>点击选择</b> 或把文件拖到这里</span>
+              <small>支持 CSV / JSON，自动识别 url、链接、链接地址、网址列</small>
+            </label>
+
+            <div class="file-info" id="fileInfo" hidden>
+              <span class="file-dot"></span>
+              <span id="fileInfoText"></span>
+              <button type="button" id="fileClear" class="icon-btn" title="移除文件">×</button>
+            </div>
+
+            <div class="actions">
+              <button type="button" id="startBtn" class="btn primary">
+                <span class="btn-spinner" id="startSpinner" hidden></span>
+                <span id="startLabel">开始抓取</span>
+              </button>
+              <button type="button" id="cancelBtn" class="btn danger-ghost" disabled>取消任务</button>
+            </div>
+            <p class="shortcut">Ctrl / ⌘ + Enter 快速开始 · 结果自动保存到 <code>output/</code></p>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <span class="step">02</span>
+              <div>
+                <h2>抓取设置</h2>
+                <p>遵守站点规则，控制请求节奏与范围</p>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="userAgent">User-Agent（透明标识）</label>
+              <input type="text" id="userAgent" value="CoursePracticeBot/1.0 (+contact@example.com)" maxlength="200" spellcheck="false" data-pet-perch>
+              <small class="hint">建议保留名称、版本与联系方式，不要伪装成浏览器。</small>
+            </div>
+
+            <div class="field-grid">
+              <div class="field">
+                <label for="pageTimeout">超时（秒）</label>
+                <input type="number" id="pageTimeout" value="10" min="1" max="300" step="1">
+              </div>
+              <div class="field">
+                <label for="retries">重试次数</label>
+                <input type="number" id="retries" value="2" min="0" max="10" step="1">
+              </div>
+              <div class="field">
+                <label for="delay">间隔（秒）</label>
+                <input type="number" id="delay" value="1" min="0" max="60" step="0.1">
+              </div>
+            </div>
+
+            <div class="field-grid">
+              <div class="field">
+                <label for="concurrency">并发</label>
+                <input type="number" id="concurrency" value="1" min="1" max="10" step="1">
+              </div>
+              <div class="field">
+                <label for="maxPages">最大页数</label>
+                <input type="number" id="maxPages" value="10" min="1" max="500" step="1">
+              </div>
+              <div class="field">
+                <label for="maxDepth">最大深度</label>
+                <input type="number" id="maxDepth" value="2" min="0" max="10" step="1">
+              </div>
+            </div>
+
+            <label class="switch-row">
+              <span class="switch-copy">
+                <b>遵守 robots.txt</b>
+                <small>读取并缓存规则；Disallow 直接跳过</small>
+              </span>
+              <span class="switch">
+                <input type="checkbox" id="checkRobots" checked>
+                <span class="track"></span>
+              </span>
+            </label>
+
+            <label class="switch-row" id="robotsOnErrorRow">
+              <span class="switch-copy">
+                <b>读取失败时跳过</b>
+                <small>关闭则在 robots.txt 无法读取时放行</small>
+              </span>
+              <span class="switch">
+                <input type="checkbox" id="robotsOnError" checked>
+                <span class="track"></span>
+              </span>
+            </label>
+
+            <label class="switch-row">
+              <span class="switch-copy">
+                <b>跟随站内链接</b>
+                <small>按最大深度做 BFS；仍受域名和页数限制</small>
+              </span>
+              <span class="switch">
+                <input type="checkbox" id="followLinks">
+                <span class="track"></span>
+              </span>
+            </label>
+
+            <div class="form-divider"></div>
+            <div class="subsection-head">
+              <div>
+                <b>断点重连</b>
+                <small>继续上次取消或异常中断的任务，不重复已完成页面</small>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="stateFile">断点文件</label>
+              <input type="text" id="stateFile" placeholder="留空 = output/crawl_state.json" spellcheck="false">
+            </div>
+
+            <label class="switch-row">
+              <span class="switch-copy">
+                <b>从断点继续</b>
+                <small>读取上次保存的队列；正常完成后断点文件会自动删除</small>
+              </span>
+              <span class="switch">
+                <input type="checkbox" id="resume">
+                <span class="track"></span>
+              </span>
+            </label>
+
+            <small class="hint">间隔会自动取 max(设置值, Crawl-delay)，并加入 0–20% 随机抖动；并发提高时域名限速仍然生效。</small>
+
+            <button type="button" id="toggleAdvanced" class="more-toggle" aria-expanded="false" aria-controls="advancedModules" data-pet-perch>
+              <span class="more-toggle-icon" id="advancedToggleIcon" aria-hidden="true">
+                <svg viewBox="0 0 20 20" fill="none">
+                  <path d="m6 8 4 4 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </span>
+              <span class="more-toggle-copy">
+                <b id="advancedToggleText">点击展开更多功能</b>
+                <small>范围与解析、审计与恢复、AI 结构化提取</small>
+              </span>
+              <span class="more-toggle-count">3</span>
+            </button>
+          </section>
+
+          <div class="advanced-modules" id="advancedModules" hidden>
+          <section class="card">
+            <div class="card-head">
+              <span class="step">03</span>
+              <div>
+                <h2>范围与解析</h2>
+                <p>白名单、灰度解析、去重与隐私</p>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="allowedDomains">域名白名单</label>
+              <input type="text" id="allowedDomains" placeholder="留空 = 使用起始 URL 的域名；多个用逗号分隔" spellcheck="false">
+              <small class="hint">只抓取精确域名及其子域名，超出范围的 URL 不会入队。</small>
+            </div>
+
+            <div class="field-grid field-grid-two">
+              <div class="field">
+                <label for="parserMode">解析模式</label>
+                <select id="parserMode">
+                  <option value="stable" selected>stable（稳定）</option>
+                  <option value="beta">beta（新逻辑）</option>
+                  <option value="gray">gray（灰度）</option>
+                </select>
+              </div>
+              <div class="field" id="grayPercentField" hidden>
+                <label for="grayPercent">灰度比例 %</label>
+                <input type="number" id="grayPercent" value="20" min="0" max="100" step="1">
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="outputFields">输出字段白名单</label>
+              <input type="text" id="outputFields" placeholder="留空 = 全部字段；如 url,title,content,data" spellcheck="false">
+              <small class="hint">只把这些字段写入 JSON / CSV，降低误存无关数据的机会。</small>
+            </div>
+
+            <label class="switch-row">
+              <span class="switch-copy">
+                <b>内容去重</b>
+                <small>正文 SHA-256 相同只保留第一次，重复数计入统计</small>
+              </span>
+              <span class="switch">
+                <input type="checkbox" id="deduplicate" checked>
+                <span class="track"></span>
+              </span>
+            </label>
+
+            <label class="switch-row">
+              <span class="switch-copy">
+                <b>隐私脱敏</b>
+                <small>输出时遮盖邮箱、电话、身份证、地址等敏感字段</small>
+              </span>
+              <span class="switch">
+                <input type="checkbox" id="privacyMode" checked>
+                <span class="track"></span>
+              </span>
+            </label>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <span class="step">04</span>
+              <div>
+                <h2>审计与恢复</h2>
+                <p>记录用途、Dry-run 与安全选项</p>
+              </div>
+            </div>
+
+            <div class="field-grid field-grid-two">
+              <div class="field">
+                <label for="purpose">抓取目的（可选）</label>
+                <input type="text" id="purpose" maxlength="200" placeholder="如：课程作业语料整理">
+              </div>
+              <div class="field">
+                <label for="contact">联系邮箱（可选）</label>
+                <input type="text" id="contact" maxlength="200" placeholder="用于审计与反馈">
+              </div>
+            </div>
+
+            <label class="switch-row">
+              <span class="switch-copy">
+                <b>Dry-run 预览</b>
+                <small>只抓前几页并展示结构化结果，不写正式 JSON / CSV</small>
+              </span>
+              <span class="switch">
+                <input type="checkbox" id="dryRun">
+                <span class="track"></span>
+              </span>
+            </label>
+
+            <div class="field" id="previewField" hidden>
+              <label for="previewCount">预览条数</label>
+              <input type="number" id="previewCount" value="5" min="1" max="100" step="1">
+            </div>
+
+            <label class="switch-row">
+              <span class="switch-copy">
+                <b>关闭 SSL 校验</b>
+                <small>仅用于自签名测试站；生产环境保持关闭此开关</small>
+              </span>
+              <span class="switch">
+                <input type="checkbox" id="insecure">
+                <span class="track"></span>
+              </span>
+            </label>
+
+            <small class="hint">正式运行会生成 <code>.audit.jsonl</code> 审计日志；Dry-run 不写任何文件。</small>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <span class="step">05</span>
+              <div>
+                <h2>本地模型与拓展接口</h2>
+                <p>中文需求解析使用本机 Ollama；联网 API 仅作演示</p>
+              </div>
+            </div>
+
+            <label class="switch-row ai-switch">
+              <span class="switch-copy">
+                <b>启用本地 Ollama 提取</b>
+                <small>无需 API Key；读取本机 127.0.0.1:11434</small>
+              </span>
+              <span class="switch">
+                <input type="checkbox" id="aiToggle">
+                <span class="track"></span>
+              </span>
+            </label>
+
+            <div class="ai-fields" id="aiFields" hidden>
+              <div class="field">
+                <label for="ollamaModel">
+                  本地模型
+                  <span class="badge" id="ollamaBadge">检测中…</span>
+                </label>
+                <select id="ollamaModel"></select>
+                <small class="hint">来自本机 Ollama；推荐 qwen2.5-coder:7b。填写中文需求时会自动启用。</small>
+              </div>
+
+              <div class="field">
+                <label for="prompt">兜底提取提示词</label>
+                <textarea id="prompt" rows="3" spellcheck="false">提取页面中的标题、作者、发布日期和核心段落内容，以 JSON 格式返回。</textarea>
+                <small class="hint">只有未填写中文需求时才使用。</small>
+              </div>
+
+              <fieldset class="demo-fields" id="onlineDemo" disabled>
+                <legend>拓展：联网大模型 API（课程设计演示，不调用）</legend>
+                <div class="field">
+                  <label for="apiKey">
+                    API Key
+                    <span class="badge" id="envKeyBadge" hidden>环境变量已配置</span>
+                  </label>
+                  <div class="input-with-btn">
+                    <input type="password" id="apiKey" placeholder="演示字段，不参与请求" spellcheck="false">
+                    <button type="button" id="toggleKey" class="ghost-btn" disabled>显示</button>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="baseUrl">Base URL</label>
+                  <input type="text" id="baseUrl" placeholder="演示字段，不参与请求" spellcheck="false">
+                </div>
+                <div class="field">
+                  <label for="model">模型</label>
+                  <input type="text" id="model" value="openai/gpt-4o-mini" spellcheck="false" placeholder="演示字段">
+                </div>
+                <small class="hint">仅保留接入形态；实际请求固定走本地 Ollama。</small>
+              </fieldset>
+            </div>
+          </section>
+          </div>
+        </fieldset>
+
+      </form>
+    </aside>
+
+    <section class="workspace">
+      <div class="card run-card">
+        <div class="run-head">
+          <div class="run-title">
+            <h2 id="runTitle">准备就绪</h2>
+            <p id="runSubtitle">配置左侧参数后开始抓取</p>
+          </div>
+          <span class="status-pill idle" id="runStatus">待运行</span>
+        </div>
+
+        <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress">
+          <div class="progress-bar" id="progressBar"></div>
+        </div>
+
+        <div class="stats stats-five">
+          <div class="stat">
+            <span class="stat-value" id="statTotal">0</span>
+            <span class="stat-label">总数</span>
+          </div>
+          <div class="stat success">
+            <span class="stat-value" id="statSuccess">0</span>
+            <span class="stat-label">成功</span>
+          </div>
+          <div class="stat failed">
+            <span class="stat-value" id="statFailed">0</span>
+            <span class="stat-label">失败</span>
+          </div>
+          <div class="stat skipped">
+            <span class="stat-value" id="statSkipped">0</span>
+            <span class="stat-label">跳过</span>
+          </div>
+          <div class="stat duplicate">
+            <span class="stat-value" id="statDuplicates">0</span>
+            <span class="stat-label">重复</span>
+          </div>
+        </div>
+
+        <div class="run-metrics" id="runMetrics" hidden></div>
+
+        <div class="need-panel" id="needPanel" hidden>
+          <div class="need-head">
+            <span class="need-kicker">需求解析</span>
+            <b id="needSummary"></b>
+          </div>
+          <div class="need-chips" id="needFields"></div>
+        </div>
+
+        <div class="current-url" id="currentUrl" hidden>
+          <span class="pulse-dot"></span>
+          <span class="current-label">正在抓取</span>
+          <span class="current-text" id="currentUrlText"></span>
+        </div>
+
+        <div class="run-error" id="runError" hidden></div>
+      </div>
+
+      <div class="card results-card">
+        <div class="tabs">
+          <button type="button" class="tab active" data-tab="results">结果 <span class="tab-count" id="resultCount">0</span></button>
+          <button type="button" class="tab" data-tab="logs">运行日志</button>
+          <button type="button" class="tab" data-tab="json">任务 JSON</button>
+          <div class="tab-actions">
+            <button type="button" class="btn small ghost" id="downloadJson" disabled>↓ JSON</button>
+            <button type="button" class="btn small ghost" id="downloadCsv" disabled>↓ CSV</button>
+            <button type="button" class="btn small ghost" id="downloadAudit" disabled>↓ 审计</button>
+          </div>
+        </div>
+
+        <div class="tab-panel" id="panel-results">
+          <div class="empty" id="emptyState">
+            <svg viewBox="0 0 120 96" fill="none" aria-hidden="true">
+              <rect x="22" y="12" width="58" height="70" rx="7" fill="#eef2ff" stroke="#c7d2fe" stroke-width="1.6"/>
+              <path d="M34 30h34M34 40h24M34 50h30M34 60h18" stroke="#a5b4fc" stroke-width="2.4" stroke-linecap="round"/>
+              <circle cx="82" cy="62" r="17" fill="#fff" stroke="#4f7cff" stroke-width="3"/>
+              <path d="m94 75 9 9" stroke="#4f7cff" stroke-width="3.4" stroke-linecap="round"/>
+              <path d="M76 62h12M82 56v12" stroke="#12b8a6" stroke-width="2.2" stroke-linecap="round" opacity=".7"/>
+            </svg>
+            <h3>还没有抓取结果</h3>
+            <p>运行任务后，每个 URL 的状态、标题和正文长度会显示在这里。</p>
+          </div>
+
+          <div class="table-wrap" id="tableWrap" hidden>
+            <table class="results-table">
+              <thead>
+                <tr>
+                  <th class="col-index">#</th>
+                  <th class="col-status">状态</th>
+                  <th>URL</th>
+                  <th>标题</th>
+                  <th class="col-num">字符</th>
+                  <th class="col-num">尝试</th>
+                  <th class="col-num">耗时</th>
+                </tr>
+              </thead>
+              <tbody id="resultsBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="tab-panel" id="panel-logs" hidden>
+          <div class="console" id="logConsole">
+            <div class="console-empty">运行日志会实时显示在这里…</div>
+          </div>
+        </div>
+
+        <div class="tab-panel" id="panel-json" hidden>
+          <pre class="json-view" id="jsonView">{}</pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 数据处理智能体（课程设计2 的无窗口版本），同源 iframe 承载完整图表工作台 -->
+  <section class="text-view" id="textView" hidden>
+    <iframe id="textFrame" title="数据处理智能体" data-src="/text/"></iframe>
+  </section>
+
+  <!-- 迷迭香桌宠：独立覆盖层，不参与爬虫表单与请求逻辑 -->
+  <div class="pet-stage" id="petStage">
+    <div class="pet-floor ledge" id="petFloor" aria-hidden="true"></div>
+    <div id="pet" role="img" aria-label="迷迭香桌宠">
+      <canvas></canvas>
+    </div>
+    <div class="pet-error" id="petErr" role="alert"></div>
+  </div>
+
+  <div class="modal-backdrop" id="modal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-head">
+        <div class="modal-heading">
+          <span class="status-pill" id="modalStatus">成功</span>
+          <h2 id="modalTitle">页面标题</h2>
+          <a id="modalUrl" href="#" target="_blank" rel="noopener noreferrer"></a>
+        </div>
+        <button type="button" class="icon-btn modal-close" id="modalClose" title="关闭">×</button>
+      </div>
+
+      <div class="modal-meta" id="modalMeta"></div>
+
+      <div class="modal-tabs" id="modalTabs">
+        <button type="button" class="modal-tab active" data-detail="content">正文</button>
+        <button type="button" class="modal-tab" data-detail="data">结构化数据</button>
+        <button type="button" class="modal-tab" data-detail="raw">AI 原始回答</button>
+      </div>
+
+      <div class="modal-body">
+        <pre id="modalBody"></pre>
+      </div>
+
+      <div class="modal-foot">
+        <span class="modal-hint">内容来自 Crawl4AI 正文清洗结果</span>
+        <button type="button" class="btn small ghost" id="copyDetail">复制内容</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <script src="/app.js"></script>
+  <script src="/pet/pet-scale.js"></script>
+  <script>
+    (function () {
+      const tabs = Array.from(document.querySelectorAll(".tool-tab"));
+      const textView = document.getElementById("textView");
+      const frame = document.getElementById("textFrame");
+      const topbar = document.querySelector(".topbar");
+      function layout() {
+        if (topbar && textView) {
+          textView.style.top = topbar.getBoundingClientRect().bottom + "px";
+        }
+      }
+      function show(view) {
+        const isText = view === "text";
+        document.body.classList.toggle("text-mode", isText);
+        tabs.forEach(function (t) {
+          t.classList.toggle("active", t.dataset.view === (isText ? "text" : "crawler"));
+        });
+        textView.hidden = !isText;
+        if (isText) {
+          if (!frame.src) frame.src = frame.dataset.src;
+          layout();
+          try {
+            history.replaceState(null, "", "#text");
+          } catch (err) { /* ignore */ }
+        } else {
+          try {
+            history.replaceState(null, "", location.pathname + location.search);
+          } catch (err) { /* ignore */ }
+        }
+      }
+      tabs.forEach(function (t) {
+        t.addEventListener("click", function () { show(t.dataset.view); });
+      });
+      window.addEventListener("resize", layout);
+      if (location.hash === "#text") show("text");
+    })();
+  </script>
+  <script src="/pet/spine-canvas.js"></script>
+  <script src="/pet/mesh-renderer.js"></script>
+  <script src="/pet/assets.js"></script>
+  <script src="/pet/pet.js"></script>
+</body>
+</html>

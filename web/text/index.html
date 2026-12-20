@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>数据处理 · 图表工作台</title>
+<link rel="stylesheet" href="style.css" />
+<script src="assets/echarts.min.js"></script>
+<script src="assets/echarts-wordcloud.min.js"></script>
+<script src="assets/plotly.min.js"></script>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <span class="spark">✦</span>
+      <span>图表工作台</span>
+      <span class="badge">HARNESS</span>
+    </div>
+    <div class="dataset-chip" id="datasetChip">
+      <span>📄</span><b id="datasetName">还没有载入数据</b><span id="datasetMeta"></span>
+    </div>
+    <div class="spacer"></div>
+    <div class="toolbar">
+      <div class="mode" id="modeBox">
+        <button type="button" data-mode="normal" class="active" title="只看图表，最省事">普通模式</button>
+        <button type="button" data-mode="pro" title="解锁地图下钻与导出">专业模式</button>
+      </div>
+      <select class="kind-select" id="kindSelect" title="图表类型"></select>
+      <button class="btn" id="btnPickChart" title="按数据匹配度选择图表">🎯 选图</button>
+      <div class="engine" id="engineBox">
+        <button type="button" data-engine="echarts" class="active">ECharts</button>
+        <button type="button" data-engine="plotly" title="散点 / 相关 / 平行坐标 / 雷达的 Plotly 分析视图">Plotly 分析</button>
+      </div>
+      <button class="btn" id="btnExportPng" style="display:none" title="导出当前图表为 PNG">⬇ PNG</button>
+      <button class="btn" id="btnExportSvg" style="display:none" title="导出当前图表为 SVG">⬇ SVG</button>
+      <button class="btn" id="btnRefresh" title="重新生成当前图表">↻ 刷新</button>
+      <button class="btn primary" id="btnPick">📂 选择文件</button>
+      <button class="btn" id="btnFolder" title="打开输出文件夹">📁 输出</button>
+      <span class="status-dot" id="statusDot" title="服务状态"></span>
+    </div>
+    <input type="file" id="fileInput" hidden accept=".csv,.tsv,.txt,.md,.json,.jsonl,.xlsx,.xls,.xlsm" />
+  </header>
+
+  <main class="main">
+    <aside class="agent" id="agent">
+      <div class="agent-head">
+        <span class="agent-title">🤖 数据处理</span>
+        <span class="agent-status" id="agentStatus">空闲</span>
+        <button class="btn ghost" id="btnAgentToggle" title="折叠/展开智能体">⟨</button>
+      </div>
+      <div class="agent-chat" id="agentChat"></div>
+      <details class="agent-logs" id="agentLogs">
+        <summary>📜 处理日志 <span id="agentLogCount"></span></summary>
+        <div class="agent-log-box" id="agentLogBox">暂无日志</div>
+      </details>
+      <div class="pet-dock" id="petDockAgent" data-pet-perch aria-hidden="true"><span>🌿 迷迭香停靠点</span></div>
+    </aside>
+
+    <section class="chart-wrap">
+      <div class="chart-card" id="chartCard">
+        <div id="chart"></div>
+        <div id="plotly" style="display:none"></div>
+        <div class="chart-empty" id="chartEmpty">正在等待数据……<br />在左侧智能体里发文件路径，或点右上角「选择文件」、把文件拖进这个窗口。</div>
+        <div class="chart-picker" id="chartPicker" style="display:none">
+          <div class="picker-head">
+            <div>
+              <h3>📊 选择图表类型</h3>
+              <p id="pickerHint">按数据匹配度从高到低排序，点击一种即可在中间绘图。</p>
+            </div>
+            <button class="btn ghost" id="pickerClose" title="关闭选择面板并显示推荐图表">✕</button>
+          </div>
+          <div class="picker-grid" id="pickerGrid"></div>
+        </div>
+      </div>
+      <div class="chart-hint">
+        <span id="hintKind">图表</span>
+        <span>·</span>
+        <span>悬停看数据点，滚轮缩放，双击图表放大 / 还原</span>
+        <span class="spacer"></span>
+        <span class="drill-bar" id="drillBar" style="display:none">
+          <span id="drillName"></span>
+          <button class="btn ghost" id="btnDrillBack">返回全国</button>
+        </span>
+        <span id="hintEngine"></span>
+      </div>
+      <div class="note-line" id="noteLine" style="display:none"></div>
+      <div class="pet-dock" id="petDockChart" data-pet-perch aria-hidden="true"><span>🌿 迷迭香停靠点 · 拖我上来</span></div>
+    </section>
+
+    <aside class="side" id="side">
+      <div class="side-head">
+        <span class="side-title">📊 输出信息</span>
+        <button class="btn ghost" id="btnSideToggle" title="折叠/展开右侧信息栏">⟩</button>
+      </div>
+      <div class="side-body" id="sideBody">
+        <div class="block">
+          <h4>选图理由 <span class="match-badge" id="matchBadge">匹配度 —</span></h4>
+          <div class="reason" id="reason">还没有分析结果。</div>
+        </div>
+        <div class="block">
+          <h4>数据概况</h4>
+          <div class="meta-grid">
+            <div class="meta-item"><span>数据类型</span><b id="metaType">—</b></div>
+            <div class="meta-item"><span>记录数</span><b id="metaRows">—</b></div>
+            <div class="meta-item"><span>图片</span><b id="metaFiles">—</b></div>
+            <div class="meta-item"><span>模式</span><b id="metaMode">—</b></div>
+          </div>
+        </div>
+        <div class="block" id="tierBlock" style="display:none">
+          <h4>分档 <span style="font-weight:400" id="tierColumn"></span></h4>
+          <div class="tiers" id="tiers"></div>
+          <div class="detail-box" id="tierDetail" style="display:none"></div>
+        </div>
+        <div class="block" id="recordBlock" style="display:none">
+          <h4>代表作品</h4>
+          <div class="record-list" id="records"></div>
+        </div>
+        <div class="block">
+          <h4>输出文件</h4>
+          <div id="files" class="empty-tip">处理完成后，这里会列出生成的文件。</div>
+        </div>
+        <div class="block">
+          <h4>最近任务</h4>
+          <div id="history" class="empty-tip">还没有任务记录。</div>
+        </div>
+      </div>
+      <div class="pet-dock" id="petDockSide" data-pet-perch aria-hidden="true"><span>🌿 停靠点</span></div>
+    </aside>
+  </main>
+
+  <footer class="composer">
+    <div class="input-row">
+      <textarea id="cmd" placeholder="发指令或需求（例如：我想看各类别的占比），或粘贴一小段 CSV / TSV 数据，回车发送"></textarea>
+      <button class="btn primary" id="btnSend">发送</button>
+    </div>
+    <div class="composer-actions">
+      <button class="chip" data-open="table">✏️ 表格编辑</button>
+      <button class="chip" data-open="paste">📋 粘贴数据</button>
+      <button class="chip" data-open="preview">👀 数据预览</button>
+      <button class="chip" id="chipWatch">📡 监听源文件</button>
+      <span class="spacer"></span>
+      <span class="chip" id="chipServer">离线 · 本地服务</span>
+    </div>
+    <div class="composer-hint">
+      数据只在 127.0.0.1 上流转；拖文件进页面 = 直接处理，不用再回智能体窗口。
+    </div>
+  </footer>
+</div>
+
+<div class="overlay" id="overlay"></div>
+<div class="drawer" id="drawer">
+  <div class="drawer-head">
+    <b id="drawerTitle">表格编辑</b>
+    <button class="btn ghost" id="drawerClose">✕</button>
+  </div>
+  <div class="drawer-body" id="drawerBody"></div>
+  <div class="drawer-foot" id="drawerFoot"></div>
+</div>
+<div class="dropzone" id="dropzone">松开鼠标，直接分析这个文件 ⤵</div>
+<div class="toast" id="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
