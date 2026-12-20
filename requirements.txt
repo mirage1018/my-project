@@ -1,20 +1,14 @@
-# 爬虫工作台（实验3）
-crawl4ai==0.9.6
-scrapegraphai==2.3.1
-playwright==1.66.1
-requests>=2.31
-beautifulsoup4
-lxml
-nltk
-openai
-
-# 文本分析智能体（课程设计2，无 Tk 窗口版）
-spacy==3.8.21
-spacy-pkuseg>=1.0.0,<2.0.0
-textdistance==4.6.3
-wordcloud==1.9.6
+# Streamlit Community Cloud 轻量依赖（streamlit_app.py）
+streamlit>=1.32,<2
 pandas>=2.0
-numpy>=1.26
-matplotlib
-plotly
-openpyxl
+numpy>=1.26,<3
+matplotlib>=3.8
+wordcloud>=1.9
+openpyxl>=3.1
+textdistance>=4.5
+spacy>=3.8,<3.9
+spacy-pkuseg>=1.0.0,<2.0.0
+zh_core_web_sm @ https://github.com/explosion/spacy-models/releases/download/zh_core_web_sm-3.8.0/zh_core_web_sm-3.8.0-py3-none-any.whl
+requests>=2.31
+beautifulsoup4>=4.12
+lxml>=5.0

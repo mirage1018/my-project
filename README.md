@@ -7,7 +7,40 @@
 - 数据处理页位于 `/text/`，以同源 iframe 嵌在外壳页面中：左侧「🤖 数据处理」对话栏 + 处理日志，中间图表工作台，右侧输出信息，底部输入框/快捷操作。
 - 两个工具共用同一个 HTTP 服务（标准库 `ThreadingHTTPServer`）、同一个端口、同一套上传/输出机制。
 
-## 启动
+## Streamlit 版（作业提交 / Streamlit Community Cloud）
+
+本项目同时提供 **Streamlit 原生版本**，入口为 `streamlit_app.py`，用于满足「使用 Streamlit 构建 Web 应用并部署到 Streamlit Community Cloud」的作业要求。
+
+- 运行入口：`streamlit_app.py`（主文件）；辅助模块：`crawler_streamlit.py`（轻量爬虫页）。
+- 复用同一套 `text_tool` 数据处理内核：上传 / 粘贴数据 → 处理 → 右侧按匹配度选择图表 → 中间用 ECharts 原地绘图（不会弹出新窗口）。
+- 页面分「📊 数据处理」和「🕷 爬虫工作台」两个模式；Streamlit 云端版爬虫使用 `requests + BeautifulSoup` 轻量静态抓取，不依赖 Crawl4AI/Playwright 浏览器。
+- 依赖文件：`requirements.txt` 是 Streamlit Cloud 用的轻量版本；本地完整版（含完整爬虫依赖）见 `requirements-full.txt`。
+- 静态资源：`static/echarts.min.js` 由 Streamlit 静态文件服务提供（`.streamlit/config.toml` 中已开启 `enableStaticServing = true`）。
+- 本地运行：
+
+```bat
+start_streamlit.bat
+```
+
+或：
+
+```bat
+venv\Scripts\python.exe -m streamlit run streamlit_app.py --server.port 8501
+```
+
+本地地址为 `http://localhost:8501`。
+
+### 部署到 Streamlit Community Cloud
+
+1. 把本目录可上传的文件提交到 GitHub 仓库（不要提交 `venv/`、`output/`、`test_output/` 等，`.gitignore` 已排除）。
+2. 打开 <https://share.streamlit.io/>，用 GitHub 登录并点击 **Create app**。
+3. Repository 选择你的仓库，Branch 选 `main`，**Main file path** 填 `streamlit_app.py`。
+4. 点击 **Deploy**，等待依赖安装完成（首次安装 spaCy 中文模型需要几分钟）。
+5. 部署成功后得到形如 `https://<你的应用名>.streamlit.app` 的域名，把它作为作业最终域名提交。
+
+> 说明：Streamlit Cloud 只能暴露 8501 一个端口，不能运行本地 `web_app.py` 的 8000 端口完整界面；因此云端版用 Streamlit 原生控件重建页面。完整版（含桌宠、同源 iframe 数据处理工作台、Crawl4AI 爬虫）仍可在本地通过 `start_web.bat` 运行。
+
+## 本地完整版启动
 
 ```bat
 start_web.bat

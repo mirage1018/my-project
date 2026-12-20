@@ -1,0 +1,12 @@
+[server]
+headless = true
+enableStaticServing = true
+maxUploadSize = 50
+
+[theme]
+base = "light"
+primaryColor = "#4f7cff"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f5f7fb"
+textColor = "#0f172a"
+font = "sans serif"
